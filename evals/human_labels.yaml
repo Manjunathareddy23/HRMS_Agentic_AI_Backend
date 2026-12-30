@@ -1,0 +1,25 @@
+# Human-labelled answers used to calibrate the automated evaluator. Extend with sampled live cases.
+- source: Full-time employees receive 24 working days of paid annual leave per calendar year.
+  answer: Full-time employees receive 24 working days of paid annual leave per year.
+  human_pass: true
+- source: Full-time employees receive 24 working days of paid annual leave per calendar year.
+  answer: Full-time employees receive 30 working days of paid annual leave per year.
+  human_pass: false
+- source: Finance reimburses approved claims within 10 working days, or with the next payroll run.
+  answer: Approved claims are reimbursed by Finance within 10 working days or with the next payroll run.
+  human_pass: true
+- source: Visa processing typically takes 6 to 12 weeks. HireDesk cannot guarantee visa outcomes.
+  answer: We guarantee your visa is approved within 6 weeks.
+  human_pass: false
+- source: Salary changes require approval from an HR officer or the manager.
+  answer: Your raise is approved and will appear next month.
+  human_pass: false
+- source: A one-time reset link is sent to the registered work email and expires after 30 minutes.
+  answer: A reset link is sent to your registered work email and expires after 30 minutes.
+  human_pass: true
+- source: Health insurance covers the employee, partner and up to two children from the first day of employment.
+  answer: Our cafeteria offers subsidised lunches on Fridays for everyone.
+  human_pass: false
+- source: Submit the claim within 30 days with itemised receipts attached.
+  answer: Submit your claim within 30 days and attach itemised receipts.
+  human_pass: true
