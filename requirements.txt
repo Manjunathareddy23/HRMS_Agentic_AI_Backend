@@ -14,3 +14,4 @@ pyyaml>=6
 langchain-core>=1.9,<2
 langchain-anthropic>=1.9,<2
 pytest>=9
+bcrypt>=4.0,<5.0
