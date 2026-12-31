@@ -1,4 +1,4 @@
-"""OTP generation, storage, verification and email delivery."""
+"""OTP generation, storage, verification and email delivery (SMTP only)."""
 
 import hashlib
 import logging
@@ -31,15 +31,38 @@ def _generate_code() -> str:
 
 
 def _smtp_connect():
-    """Open an authenticated SMTP connection with STARTTLS."""
+    """Open an authenticated SMTP connection.
+
+    Port 465 uses implicit SSL; any other port (587, 2525) uses STARTTLS.
+    On Render's free tier use a relay that listens on 2525 (e.g. Brevo).
+    """
     settings = get_settings()
-    smtp = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15)
-    smtp.ehlo()
-    smtp.starttls()
-    smtp.ehlo()
+    host, port = settings.smtp_host, int(settings.smtp_port)
+    log.info("Connecting to SMTP %s:%s", host, port)
+
+    if port == 465:
+        smtp = smtplib.SMTP_SSL(host, port, timeout=15)
+        smtp.ehlo()
+    else:
+        smtp = smtplib.SMTP(host, port, timeout=15)
+        smtp.ehlo()
+        smtp.starttls()
+        smtp.ehlo()
+
     if settings.smtp_user:
         smtp.login(settings.smtp_user, settings.smtp_password)
     return smtp
+
+
+def _send_mail(to_email: str, subject: str, body: str) -> None:
+    settings = get_settings()
+    mail = EmailMessage()
+    mail["From"] = settings.smtp_from
+    mail["To"] = to_email
+    mail["Subject"] = subject
+    mail.set_content(body)
+    with _smtp_connect() as smtp:
+        smtp.send_message(mail)
 
 
 def _send_otp_email(to_email: str, to_name: str, code: str) -> None:
@@ -47,20 +70,15 @@ def _send_otp_email(to_email: str, to_name: str, code: str) -> None:
     if not settings.smtp_host:
         log.warning("SMTP not configured — OTP for %s: %s", to_email, code)
         return
+    body = (
+        f"Hi {to_name},\n\n"
+        f"Your one-time verification code is: {code}\n\n"
+        f"This code expires in {OTP_EXPIRY_MINUTES} minutes.\n"
+        "If you didn't request this, please ignore this email.\n\n"
+        "— HireDesk"
+    )
     try:
-        mail = EmailMessage()
-        mail["From"] = settings.smtp_from
-        mail["To"] = to_email
-        mail["Subject"] = "HireDesk - Your verification code"
-        mail.set_content(
-            f"Hi {to_name},\n\n"
-            f"Your one-time verification code is: {code}\n\n"
-            f"This code expires in {OTP_EXPIRY_MINUTES} minutes.\n"
-            "If you didn't request this, please ignore this email.\n\n"
-            "— HireDesk"
-        )
-        with _smtp_connect() as smtp:
-            smtp.send_message(mail)
+        _send_mail(to_email, "HireDesk - Your verification code", body)
     except (OSError, smtplib.SMTPException):
         log.exception("Failed to send OTP email to %s", to_email)
         raise AppError(503, "Could not send the verification code.", "Check your email settings or try again shortly.")
@@ -71,21 +89,16 @@ def _send_credentials_email(to_email: str, to_name: str, temp_password: str) -> 
     if not settings.smtp_host:
         log.warning("SMTP not configured — temp password for %s: %s", to_email, temp_password)
         return
+    body = (
+        f"Hi {to_name},\n\n"
+        "Your HireDesk account has been created by an administrator.\n\n"
+        f"Email: {to_email}\n"
+        f"Temporary password: {temp_password}\n\n"
+        "Please sign in and you'll be asked to set a new password after OTP verification.\n\n"
+        "— HireDesk"
+    )
     try:
-        mail = EmailMessage()
-        mail["From"] = settings.smtp_from
-        mail["To"] = to_email
-        mail["Subject"] = "HireDesk - Your account has been created"
-        mail.set_content(
-            f"Hi {to_name},\n\n"
-            "Your HireDesk account has been created by an administrator.\n\n"
-            f"Email: {to_email}\n"
-            f"Temporary password: {temp_password}\n\n"
-            "Please sign in and you'll be asked to set a new password after OTP verification.\n\n"
-            "— HireDesk"
-        )
-        with _smtp_connect() as smtp:
-            smtp.send_message(mail)
+        _send_mail(to_email, "HireDesk - Your account has been created", body)
     except (OSError, smtplib.SMTPException):
         log.exception("Failed to send credentials email to %s", to_email)
         raise AppError(503, "Account created but could not send the email.", "Share the credentials manually.")
