@@ -15,7 +15,7 @@ from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from . import workers
 from .api import auth, operations, projects, real_auth, tickets, views
 from .config import get_settings
-from .db import SessionLocal, init_db
+from .db import init_db
 from .errors import AppError
 from .privacy import mask_pii
 
@@ -49,13 +49,6 @@ async def lifespan(_app: FastAPI):
         handler.addFilter(MaskingFilter())
     configure_telemetry()
     init_db()
-
-    # Create the admin user (and base policies) if they don't exist yet.
-    from .seed import seed_base
-    with SessionLocal() as db:
-        seed_base(db)
-    log.info("Base seed complete (admin account ensured).")
-
     stop = threading.Event()
     if not get_settings().redis_url:
         workers.start_local_scheduler(stop)
