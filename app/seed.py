@@ -40,16 +40,11 @@ def seed_base(db: Session) -> None:
                 (u for u in by_email.values() if u.role == "admin"), None)
             db.add(Policy(**meta, content=body.strip(), version=1, status="approved",
                           approved_by_id=admin_user.id if admin_user else None))
-
-    # Make sure the admin account always exists and can sign in (works in dev and real auth modes).
     admin = by_email.get("22g21a0593@audisankara.ac.in")
-    if admin:
-        admin.role = "admin"
-        admin.active = True
+    if admin and not admin.password_hash:
         admin.password_hash = hash_password("Manju@12345")
         admin.email_verified = True
         admin.must_change_password = False
-
     registry.seed_versions(db)
     db.commit()
 
